@@ -18,13 +18,13 @@ if (!fs.existsSync(UPLOADS_DIR)) {
 
 // Initial Data Seed Definitions
 const DEFAULT_USERS = [
-  { id: '1', name: 'Cardiology Department', role: 'Employee', department: 'Cardiology', employeeId: 'EMP-CARD-442', email: 'cardiology@hospital.org', mobile: '+91 98765 43210', status: 'Active', createdAt: '2026-01-15T08:00:00Z' },
-  { id: '2', name: 'IT Department', role: 'IT Team', department: 'IT Operations', employeeId: 'EMP-IT-098', email: 'it.team@hospital.org', mobile: '+91 98765 11111', status: 'Active', createdAt: '2026-01-15T08:00:00Z' },
-  { id: '3', name: 'IT Manager', role: 'IT Manager', department: 'IT Management', employeeId: 'EMP-IT-002', email: 'it.manager@hospital.org', mobile: '+91 98765 22222', status: 'Active', createdAt: '2026-01-15T08:00:00Z' },
-  { id: '4', name: 'Hospital Management', role: 'Management', department: 'Administration', employeeId: 'EMP-ADM-001', email: 'management@hospital.org', mobile: '+91 98765 33333', status: 'Active', createdAt: '2026-01-15T08:00:00Z' },
-  { id: '5', name: 'IT Developer', role: 'Developer', department: 'IT Software', employeeId: 'EMP-DEV-007', email: 'developer@hospital.org', mobile: '+91 98765 44444', status: 'Active', createdAt: '2026-01-15T08:00:00Z' },
-  { id: '6', name: 'IT Tester', role: 'Tester', department: 'IT QA', employeeId: 'EMP-QA-012', email: 'tester@hospital.org', mobile: '+91 98765 55555', status: 'Active', createdAt: '2026-01-15T08:00:00Z' },
-  { id: '7', name: 'IT Admin', role: 'Administrator', department: 'IT Systems', employeeId: 'EMP-ADMIN-001', email: 'admin@hospital.org', mobile: '+91 98765 66666', status: 'Active', createdAt: '2026-01-15T08:00:00Z' }
+  { id: '1', name: 'Cardiology Department', role: 'Employee', department: 'Cardiology', employeeId: 'EMP-CARD-442', email: 'cardiology@hospital.org', mobile: '+91 98765 43210', password: 'password123', status: 'Active', createdAt: '2026-01-15T08:00:00Z' },
+  { id: '2', name: 'IT Department', role: 'IT Team', department: 'IT Operations', employeeId: 'EMP-IT-098', email: 'it.team@hospital.org', mobile: '+91 98765 11111', password: 'password123', status: 'Active', createdAt: '2026-01-15T08:00:00Z' },
+  { id: '3', name: 'IT Manager', role: 'IT Manager', department: 'IT Management', employeeId: 'EMP-IT-002', email: 'it.manager@hospital.org', mobile: '+91 98765 22222', password: 'password123', status: 'Active', createdAt: '2026-01-15T08:00:00Z' },
+  { id: '4', name: 'Hospital Management', role: 'Management', department: 'Administration', employeeId: 'EMP-ADM-001', email: 'management@hospital.org', mobile: '+91 98765 33333', password: 'password123', status: 'Active', createdAt: '2026-01-15T08:00:00Z' },
+  { id: '5', name: 'IT Developer', role: 'Developer', department: 'IT Software', employeeId: 'EMP-DEV-007', email: 'developer@hospital.org', mobile: '+91 98765 44444', password: 'password123', status: 'Active', createdAt: '2026-01-15T08:00:00Z' },
+  { id: '6', name: 'IT Tester', role: 'Tester', department: 'IT QA', employeeId: 'EMP-QA-012', email: 'tester@hospital.org', mobile: '+91 98765 55555', password: 'password123', status: 'Active', createdAt: '2026-01-15T08:00:00Z' },
+  { id: '7', name: 'IT Admin', role: 'Administrator', department: 'IT Systems', employeeId: 'EMP-ADMIN-001', email: 'admin@hospital.org', mobile: '+91 98765 66666', password: 'admin123', status: 'Active', createdAt: '2026-01-15T08:00:00Z' }
 ];
 
 const DEFAULT_SLA = {
@@ -120,6 +120,22 @@ function writeJson(filename, data) {
 // Database API Interface
 export const db = {
   getUsers: () => readJson('users.json', DEFAULT_USERS),
+  verifyCredentials: (identifier, password) => {
+    const users = db.getUsers();
+    const query = String(identifier || '').toLowerCase().trim();
+    const user = users.find(u => 
+      u.email.toLowerCase() === query || 
+      u.employeeId.toLowerCase() === query ||
+      u.id === identifier
+    );
+    if (!user) return { success: false, error: 'User account not found' };
+    const userPwd = user.password || (user.role === 'Administrator' ? 'admin123' : 'password123');
+    if (userPwd !== password) return { success: false, error: 'Incorrect password' };
+    if (user.status === 'Inactive') return { success: false, error: 'User account is deactivated' };
+    
+    const { password: _, ...safeUser } = user;
+    return { success: true, user: safeUser };
+  },
   saveUser: (user) => {
     const users = db.getUsers();
     users.unshift(user);

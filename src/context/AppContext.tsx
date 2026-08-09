@@ -12,6 +12,7 @@ export interface User {
   employeeId: string;
   email: string;
   mobile: string;
+  password?: string;
   status?: 'Active' | 'Inactive';
   createdAt?: string;
 }
@@ -122,9 +123,11 @@ export interface SLAConfig {
 
 interface AppContextProps {
   currentUser: User;
+  isAuthenticated: boolean;
   activeRole: Role;
   users: User[];
-  login: (userId: string) => void;
+  loginWithCredentials: (identifier: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  logout: () => void;
   createUserAccount: (userData: Omit<User, 'id'>) => User;
   updateUserStatus: (userId: string, status: 'Active' | 'Inactive') => void;
   requests: ChangeRequest[];
@@ -374,12 +377,47 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [darkMode]);
 
-  const login = (userId: string) => {
-    const targetUser = users.find(u => u.id === userId);
-    if (targetUser) {
-      setCurrentUserId(userId);
-      logAction('SYSTEM', 'User Logged In', undefined, `Logged in as ${targetUser.name} (${targetUser.role})`);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    return localStorage.getItem('his_v3_is_authenticated') === 'true';
+  });
+
+  useEffect(() => {
+    localStorage.setItem('his_v3_is_authenticated', String(isAuthenticated));
+  }, [isAuthenticated]);
+
+  const loginWithCredentials = async (identifier: string, password: string): Promise<{ success: boolean; error?: string }> => {
+    // 1. Try Backend REST API login
+    const res = await api.login(identifier, password);
+    if (res && res.success && res.user) {
+      setCurrentUserId(res.user.id);
+      setIsAuthenticated(true);
+      logAction('SYSTEM', 'User Logged In', undefined, `Logged in as ${res.user.name} (${res.user.role})`);
+      return { success: true };
     }
+
+    // 2. Fallback to local user check if offline
+    const query = identifier.toLowerCase().trim();
+    const localUser = users.find(u => u.email.toLowerCase() === query || u.employeeId.toLowerCase() === query || u.id === identifier);
+    if (localUser) {
+      const userPwd = localUser.password || (localUser.role === 'Administrator' ? 'admin123' : 'password123');
+      if (userPwd === password) {
+        if (localUser.status === 'Inactive') {
+          return { success: false, error: 'User account is deactivated. Contact IT Admin.' };
+        }
+        setCurrentUserId(localUser.id);
+        setIsAuthenticated(true);
+        logAction('SYSTEM', 'User Logged In', undefined, `Logged in as ${localUser.name} (${localUser.role})`);
+        return { success: true };
+      }
+      return { success: false, error: 'Incorrect password.' };
+    }
+
+    return { success: false, error: res?.error || 'Invalid Employee ID/Email or Password.' };
+  };
+
+  const logout = () => {
+    setIsAuthenticated(false);
+    logAction('SYSTEM', 'User Logged Out', undefined, `User ${currentUser.name} logged out`);
   };
 
   const createUserAccount = (userData: Omit<User, 'id'>): User => {
@@ -531,9 +569,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   return (
     <AppContext.Provider value={{
       currentUser,
+      isAuthenticated,
       activeRole,
       users,
-      login,
+      loginWithCredentials,
+      logout,
       createUserAccount,
       updateUserStatus,
       requests,

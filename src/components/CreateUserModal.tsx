@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import type { Role } from '../context/AppContext';
-import { UserPlus, X, Shield, Mail, Phone, Building, User as UserIcon, CreditCard } from 'lucide-react';
+import { UserPlus, X, Shield, Mail, Building, User as UserIcon, CreditCard, Lock } from 'lucide-react';
 
 interface CreateUserModalProps {
   isOpen: boolean;
@@ -10,7 +10,7 @@ interface CreateUserModalProps {
 }
 
 export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClose, onSuccess }) => {
-  const { createUserAccount, login } = useApp();
+  const { createUserAccount, loginWithCredentials } = useApp();
 
   const [name, setName] = useState('');
   const [employeeId, setEmployeeId] = useState('');
@@ -18,12 +18,13 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
   const [department, setDepartment] = useState('');
   const [email, setEmail] = useState('');
   const [mobile, setMobile] = useState('');
+  const [password, setPassword] = useState('password123');
   const [autoLogin, setAutoLogin] = useState(false);
   const [error, setError] = useState('');
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !employeeId.trim() || !department.trim() || !email.trim()) {
       setError('Please fill in all mandatory fields: Full Name, Employee ID, Department, and Email.');
@@ -31,6 +32,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
     }
 
     try {
+      const userPwd = password.trim() || 'password123';
       const created = createUserAccount({
         name,
         employeeId,
@@ -38,11 +40,12 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
         department,
         email,
         mobile: mobile || '+91 98765 00000',
+        password: userPwd,
         status: 'Active'
       });
 
       if (autoLogin) {
-        login(created.id);
+        await loginWithCredentials(created.email, userPwd);
       }
 
       // Reset form
@@ -51,6 +54,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
       setDepartment('');
       setEmail('');
       setMobile('');
+      setPassword('password123');
       setError('');
 
       if (onSuccess) onSuccess();
@@ -196,18 +200,19 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
               </div>
             </div>
 
-            {/* Mobile */}
+            {/* Password */}
             <div>
               <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-350 uppercase mb-1">
-                Mobile Number
+                Initial Account Password *
               </label>
               <div className="relative">
-                <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
                   type="text"
-                  placeholder="+91 98765 43210"
-                  value={mobile}
-                  onChange={(e) => setMobile(e.target.value)}
+                  required
+                  placeholder="password123"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   className="w-full text-xs pl-9 pr-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 dark:bg-slate-950 text-slate-800 dark:text-slate-100 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20"
                 />
               </div>

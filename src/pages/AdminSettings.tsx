@@ -10,7 +10,7 @@ import {
 export const AdminSettings: React.FC = () => {
   const { 
     permissions, updatePermissions, slaConfig, updateSLAConfig, 
-    activeRole, users, login, updateUserStatus, currentUser, hasPermission 
+    activeRole, users, loginWithCredentials, updateUserStatus, currentUser, hasPermission 
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'users' | 'rbac' | 'sla'>('users');
@@ -261,7 +261,7 @@ export const AdminSettings: React.FC = () => {
                             <div className="flex items-center justify-end gap-2">
                               {!isCurrent && (
                                 <button
-                                  onClick={() => login(u.id)}
+                                  onClick={() => loginWithCredentials(u.email, u.role === 'Administrator' ? 'admin123' : 'password123')}
                                   className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 hover:text-white dark:hover:bg-blue-600 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                                 >
                                   Switch To

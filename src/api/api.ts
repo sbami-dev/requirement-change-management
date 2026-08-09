@@ -20,8 +20,22 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T | nul
 }
 
 export const api = {
-  // Health
+  // Health & Auth
   checkHealth: () => fetchJson<{ status: string }>('/health'),
+  login: async (identifier: string, password: string) => {
+    try {
+      const res = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier, password })
+      });
+      const data = await res.json();
+      if (!res.ok) return { success: false, error: data.error || 'Login failed' };
+      return data;
+    } catch (err: any) {
+      return { success: false, error: 'Network error connecting to backend' };
+    }
+  },
 
   // Users
   getUsers: () => fetchJson<User[]>('/users'),

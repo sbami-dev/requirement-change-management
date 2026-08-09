@@ -44,19 +44,46 @@ const getClientMeta = (req) => {
 
 // --- REST API ENDPOINTS ---
 
-// 1. Health Check
+// 1. Health Check & Auth
 app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', system: 'MedInfo HIS Change Manager', timestamp: new Date().toISOString() });
 });
 
+app.post('/api/auth/login', (req, res) => {
+  const { identifier, password } = req.body;
+  if (!identifier || !password) {
+    return res.status(400).json({ error: 'Please enter Employee ID / Email and Password' });
+  }
+
+  const result = db.verifyCredentials(identifier, password);
+  if (!result.success) {
+    return res.status(401).json({ error: result.error });
+  }
+
+  const { ipAddress, device } = getClientMeta(req);
+  db.saveAuditLog({
+    id: 'log-' + Date.now(),
+    requestId: 'SYSTEM',
+    timestamp: new Date().toISOString(),
+    user: result.user.name,
+    role: result.user.role,
+    action: 'User Logged In',
+    newValue: `Authenticated user ${result.user.employeeId}`,
+    ipAddress,
+    device
+  });
+
+  res.json({ success: true, user: result.user });
+});
+
 // 2. Users Management APIs
 app.get('/api/users', (req, res) => {
-  const users = db.getUsers();
+  const users = db.getUsers().map(({ password, ...u }) => u);
   res.json(users);
 });
 
 app.post('/api/users', (req, res) => {
-  const { name, role, department, employeeId, email, mobile, status } = req.body;
+  const { name, role, department, employeeId, email, mobile, password, status } = req.body;
   if (!name || !role || !department || !employeeId) {
     return res.status(400).json({ error: 'Missing mandatory user fields' });
   }
@@ -70,6 +97,7 @@ app.post('/api/users', (req, res) => {
     employeeId,
     email: email || `${employeeId.toLowerCase()}@hospital.org`,
     mobile: mobile || '+91 98765 00000',
+    password: password || 'password123',
     status: status || 'Active',
     createdAt: new Date().toISOString()
   };

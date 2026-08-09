@@ -6,14 +6,20 @@ import { RequestForm } from './pages/RequestForm';
 import { RequestDetail } from './pages/RequestDetail';
 import { ReportsPanel } from './components/ReportsPanel';
 import { AdminSettings } from './pages/AdminSettings';
-import { LayoutDashboard, FileSpreadsheet, Settings, PlusCircle, Shield } from 'lucide-react';
+import { LoginPage } from './pages/LoginPage';
+import { LayoutDashboard, FileSpreadsheet, Settings, PlusCircle, Shield, LogOut } from 'lucide-react';
 
 type ActivePage = 'dashboard' | 'form' | 'detail' | 'reports' | 'settings';
 
 const AppContent: React.FC = () => {
   const [activePage, setActivePage] = useState<ActivePage>('dashboard');
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
-  const { activeRole } = useApp();
+  const { activeRole, isAuthenticated, logout, currentUser } = useApp();
+
+  // If not authenticated, render Login Screen
+  if (!isAuthenticated) {
+    return <LoginPage />;
+  }
 
   const handleSelectRequest = (id: string) => {
     setSelectedRequestId(id);
@@ -123,15 +129,24 @@ const AppContent: React.FC = () => {
         </div>
 
         {/* Footer/Logout area */}
-        <div className="p-4 border-t border-slate-800 space-y-3.5">
-          <div className="flex items-center gap-2 px-2 py-1.5 bg-slate-850 rounded-lg">
-            <Shield className="w-4.5 h-4.5 text-blue-500" />
-            <div>
-              <p className="text-[10px] font-bold text-white uppercase">Compliance</p>
-              <p className="text-[9px] text-slate-500 font-mono">ID: SH-COMP-2026</p>
+        <div className="p-4 border-t border-slate-800 space-y-3">
+          <div className="flex items-center justify-between px-2 py-1 bg-slate-850 rounded-lg">
+            <div className="flex items-center gap-2">
+              <Shield className="w-4 h-4 text-blue-500" />
+              <div>
+                <p className="text-[10px] font-bold text-white uppercase">{currentUser.role}</p>
+                <p className="text-[9px] text-slate-400 font-mono">{currentUser.employeeId}</p>
+              </div>
             </div>
+            <button
+              onClick={logout}
+              className="p-1 text-slate-400 hover:text-rose-400 hover:bg-slate-800 rounded transition-colors cursor-pointer"
+              title="Log Out of MedInfo ERP"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
           </div>
-          <p className="text-[9px] text-slate-550 text-center font-mono">Logged: {new Date().toLocaleDateString('en-IN')}</p>
+          <p className="text-[9px] text-slate-550 text-center font-mono">Session Logged: {new Date().toLocaleDateString('en-IN')}</p>
         </div>
       </aside>
 

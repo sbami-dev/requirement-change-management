@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreateUserModal } from './CreateUserModal';
-import { Sun, Moon, UserPlus, Users, ChevronDown, Check, ShieldCheck, Activity } from 'lucide-react';
+import { Sun, Moon, UserPlus, ChevronDown, ShieldCheck, Activity, LogOut } from 'lucide-react';
 
 export const Header: React.FC = () => {
-  const { currentUser, login, users, darkMode, setDarkMode, hasPermission } = useApp();
+  const { currentUser, logout, darkMode, setDarkMode, hasPermission } = useApp();
   const [showAccountDropdown, setShowAccountDropdown] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
@@ -36,7 +36,7 @@ export const Header: React.FC = () => {
             <button
               onClick={() => setShowCreateModal(true)}
               className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 rounded-lg text-xs font-semibold transition-all cursor-pointer shadow-sm"
-              title="IT Admin: Create New User Account"
+              title="IT Admin: Provision New User Account"
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span>Make Account</span>
@@ -52,7 +52,7 @@ export const Header: React.FC = () => {
             {darkMode ? <Sun className="w-4 h-4 text-amber-500" /> : <Moon className="w-4 h-4 text-slate-700" />}
           </button>
 
-          {/* User Profile & Account Switcher */}
+          {/* User Profile & Logout Console */}
           <div className="relative">
             <button
               onClick={() => setShowAccountDropdown(!showAccountDropdown)}
@@ -75,69 +75,59 @@ export const Header: React.FC = () => {
               <ChevronDown className="w-4 h-4 text-slate-400 ml-1" />
             </button>
 
-            {/* Dropdown Menu */}
+            {/* Account Profile Menu */}
             {showAccountDropdown && (
               <div 
-                className="absolute right-0 mt-2 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150"
+                className="absolute right-0 mt-2 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150"
                 onClick={() => setShowAccountDropdown(false)}
               >
-                <div className="p-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
-                  <div className="flex items-center justify-between">
-                    <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
-                      <Users className="w-3 h-3 text-blue-600" /> Switch Logged Account
-                    </p>
-                    {canManageUsers && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setShowAccountDropdown(false);
-                          setShowCreateModal(true);
-                        }}
-                        className="text-[10px] text-blue-600 dark:text-blue-400 font-bold hover:underline"
-                      >
-                        + Create Account
-                      </button>
-                    )}
+                <div className="p-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 space-y-2">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-sm shadow-md">
+                      {currentUser.name.split(' ').map(n => n[0]).join('').substring(0, 2)}
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-slate-850 dark:text-white leading-tight">{currentUser.name}</p>
+                      <p className="text-[10px] text-slate-400 font-mono mt-0.5">{currentUser.email}</p>
+                      <span className="inline-block mt-1 text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900">
+                        {currentUser.role} • {currentUser.department}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
-                <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60">
-                  {users.map(u => {
-                    const isSelected = u.id === currentUser.id;
-                    return (
-                      <button
-                        key={u.id}
-                        onClick={() => login(u.id)}
-                        className={`w-full p-2.5 flex items-center justify-between text-left transition-colors ${
-                          isSelected 
-                            ? 'bg-blue-50/60 dark:bg-blue-950/40 text-blue-900 dark:text-blue-100' 
-                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/50 text-slate-700 dark:text-slate-300'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className={`w-7 h-7 rounded-md flex items-center justify-center font-bold text-xs shrink-0 ${
-                            isSelected ? 'bg-blue-600 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                          }`}>
-                            {u.name.substring(0, 2).toUpperCase()}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-xs font-semibold truncate leading-none">{u.name}</p>
-                            <p className="text-[10px] text-slate-400 dark:text-slate-500 truncate leading-none mt-1 font-mono">
-                              {u.role} ({u.employeeId})
-                            </p>
-                          </div>
-                        </div>
-                        {isSelected && <Check className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />}
-                      </button>
-                    );
-                  })}
+                <div className="p-2 space-y-1">
+                  {canManageUsers && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowAccountDropdown(false);
+                        setShowCreateModal(true);
+                      }}
+                      className="w-full p-2.5 rounded-xl flex items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    >
+                      <UserPlus className="w-4 h-4 text-blue-600" />
+                      <span>Provision User Account</span>
+                    </button>
+                  )}
+
+                  <button
+                    onClick={() => {
+                      setShowAccountDropdown(false);
+                      logout();
+                    }}
+                    className="w-full p-2.5 rounded-xl flex items-center gap-2.5 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>Log Out of Session</span>
+                  </button>
                 </div>
 
                 {canManageUsers && (
-                  <div className="p-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 text-center">
+                  <div className="p-2.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 text-center">
                     <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
                       <ShieldCheck className="w-3 h-3 inline text-emerald-500 mr-1" />
-                      IT Admin Account Provisioning Active
+                      IT Admin Governance Privileges Active
                     </p>
                   </div>
                 )}
