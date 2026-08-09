@@ -268,6 +268,8 @@ const MOCK_AUDIT_LOGS: AuditLog[] = [
   { id: 'l4', requestId: 'CR-2026-000103', timestamp: '2026-07-05T08:00:00Z', user: 'Billing Department', role: 'Employee', action: 'Created', newValue: 'Submitted ticket', ipAddress: '192.168.14.89', device: 'Windows 10 / Chrome' }
 ];
 
+import { api } from '../api/api';
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [users, setUsers] = useState<User[]>(() => {
     const saved = localStorage.getItem('his_v3_users');
@@ -306,6 +308,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     return localStorage.getItem('his_v3_dark_mode') === 'true';
   });
+
+  // Load from Express Backend API on Mount
+  useEffect(() => {
+    const syncBackend = async () => {
+      const apiUsers = await api.getUsers();
+      if (apiUsers && apiUsers.length > 0) setUsers(apiUsers);
+
+      const apiRequests = await api.getRequests();
+      if (apiRequests && apiRequests.length > 0) setRequests(apiRequests);
+
+      const apiAudit = await api.getAuditLogs();
+      if (apiAudit && apiAudit.length > 0) setAuditLogs(apiAudit);
+
+      const apiPermissions = await api.getPermissions();
+      if (apiPermissions) setPermissions(apiPermissions);
+
+      const apiSLA = await api.getSLA();
+      if (apiSLA) setSlaConfig(apiSLA);
+    };
+
+    syncBackend();
+  }, []);
 
   // Derived current user and active role
   const currentUser = users.find(u => u.id === currentUserId) || users[0] || DEFAULT_USERS[0];
@@ -367,12 +391,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       createdAt: new Date().toISOString()
     };
     setUsers(prev => [newUser, ...prev]);
+    api.createUser(userData);
     logAction('SYSTEM', 'User Account Created', undefined, `Created user ${newUser.name} (${newUser.role}) - ${newUser.employeeId}`);
     return newUser;
   };
 
   const updateUserStatus = (userId: string, status: 'Active' | 'Inactive') => {
     setUsers(prev => prev.map(u => u.id === userId ? { ...u, status } : u));
+    api.updateUserStatus(userId, status);
     logAction('SYSTEM', 'User Status Changed', undefined, `User ${userId} status updated to ${status}`);
   };
 
@@ -419,6 +445,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     setRequests(prev => [newReq, ...prev]);
+    api.createRequest({ ...newReq, userId: currentUser.employeeId, name: currentUser.name });
     logAction(newId, 'Created', undefined, `Submitted: ${newReq.title}`);
   };
 
@@ -451,6 +478,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       return req;
     }));
+    api.submitITEvaluation(requestId, evaluation);
   };
 
   const submitManagementApproval = (requestId: string, approval: NonNullable<ChangeRequest['managementApproval']>) => {
@@ -472,6 +500,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       return req;
     }));
+    api.submitManagementApproval(requestId, approval);
   };
 
   const addComment = (requestId: string, content: string, parentId?: string) => {
@@ -485,15 +514,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       content
     };
     setComments(prev => [...prev, newComment]);
+    api.addComment({ requestId, user: currentUser.name, role: activeRole, content, parentId });
     logAction(requestId, 'Comment Added', undefined, content.substring(0, 50));
   };
 
   const updatePermissions = (newMatrix: PermissionMatrix) => {
     setPermissions(newMatrix);
+    api.updatePermissions(newMatrix);
   };
 
   const updateSLAConfig = (newSLA: SLAConfig) => {
     setSlaConfig(newSLA);
+    api.updateSLA(newSLA);
   };
 
   return (
