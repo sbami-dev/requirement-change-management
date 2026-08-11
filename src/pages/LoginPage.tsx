@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { Lock, User, Eye, EyeOff, Activity, Key, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Lock, User, Eye, EyeOff, Activity, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const { loginWithCredentials } = useApp();
 
-  const [identifier, setIdentifier] = useState('admin@hospital.org');
-  const [password, setPassword] = useState('admin123');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -28,19 +28,6 @@ export const LoginPage: React.FC = () => {
       setError(res.error || 'Authentication failed. Please check your credentials.');
     }
   };
-
-  const handleDemoClick = (demoEmail: string, demoPwd: string) => {
-    setIdentifier(demoEmail);
-    setPassword(demoPwd);
-    setError('');
-  };
-
-  const demoAccounts = [
-    { label: 'IT Admin (Full Access)', email: 'admin@hospital.org', pass: 'admin123', role: 'Administrator', color: 'border-blue-500/40 bg-blue-50/40 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300' },
-    { label: 'Cardiology (Employee)', email: 'cardiology@hospital.org', pass: 'password123', role: 'Employee', color: 'border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' },
-    { label: 'IT Department (IT Team)', email: 'it.team@hospital.org', pass: 'password123', role: 'IT Team', color: 'border-indigo-500/40 bg-indigo-50/40 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300' },
-    { label: 'Hospital Management', email: 'management@hospital.org', pass: 'password123', role: 'Management', color: 'border-amber-500/40 bg-amber-50/40 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300' },
-  ];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-950 to-blue-950 text-white flex items-center justify-center p-4 sm:p-6 relative overflow-hidden">
@@ -156,30 +143,7 @@ export const LoginPage: React.FC = () => {
               </button>
             </form>
 
-            {/* Quick Demo Credentials Helper */}
-            <div className="pt-4 border-t border-slate-800/80 space-y-3">
-              <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                <Key className="w-3.5 h-3.5 text-blue-400" /> One-Click Quick Login Demo Accounts:
-              </p>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {demoAccounts.map(acc => (
-                  <button
-                    key={acc.email}
-                    type="button"
-                    onClick={() => handleDemoClick(acc.email, acc.pass)}
-                    className={`p-2.5 rounded-xl border text-left transition-all hover:scale-[1.02] cursor-pointer ${acc.color}`}
-                  >
-                    <p className="text-xs font-bold truncate leading-tight">{acc.label}</p>
-                    <p className="text-[10px] font-mono opacity-80 mt-1">
-                      {acc.email} • <span className="underline">{acc.pass}</span>
-                    </p>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="pt-2 text-center text-[10px] text-slate-500 font-mono">
+            <div className="pt-4 border-t border-slate-800/80 text-center text-[10px] text-slate-500 font-mono">
               MedInfo ERP Security Console v3.2 • Powered by NABH Compliance Framework
             </div>
           </div>

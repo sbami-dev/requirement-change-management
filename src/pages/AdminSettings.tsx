@@ -4,17 +4,18 @@ import type { Role, PermissionMatrix } from '../context/AppContext';
 import { CreateUserModal } from '../components/CreateUserModal';
 import { 
   Shield, Clock, ShieldAlert, UserPlus, Users, Search, 
-  UserCheck, UserX, CheckCircle, ShieldCheck, Mail, Phone 
+  UserCheck, UserX, CheckCircle, ShieldCheck, Mail, Phone, Trash2 
 } from 'lucide-react';
 
 export const AdminSettings: React.FC = () => {
   const { 
     permissions, updatePermissions, slaConfig, updateSLAConfig, 
-    activeRole, users, loginWithCredentials, updateUserStatus, currentUser, hasPermission 
+    activeRole, users, loginWithCredentials, updateUserStatus, deleteUserAccount, currentUser, hasPermission 
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'users' | 'rbac' | 'sla'>('users');
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<{ id: string; name: string } | null>(null);
   const [userSearch, setUserSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('All');
 
@@ -272,12 +273,21 @@ export const AdminSettings: React.FC = () => {
                                   onClick={() => updateUserStatus(u.id, isActive ? 'Inactive' : 'Active')}
                                   className={`p-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                                     isActive 
-                                      ? 'text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40' 
+                                      ? 'text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40' 
                                       : 'text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
                                   }`}
                                   title={isActive ? 'Deactivate Account' : 'Activate Account'}
                                 >
                                   {isActive ? <UserX className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}
+                                </button>
+                              )}
+                              {!isCurrent && (
+                                <button
+                                  onClick={() => setUserToDelete({ id: u.id, name: u.name })}
+                                  className="p-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                                  title="Delete User Account"
+                                >
+                                  <Trash2 className="w-4 h-4" />
                                 </button>
                               )}
                             </div>
@@ -289,6 +299,45 @@ export const AdminSettings: React.FC = () => {
                 </tbody>
               </table>
             </div>
+
+            {/* Account Deletion Confirmation Modal */}
+            {userToDelete && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+                  <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400">
+                    <div className="p-2 bg-rose-100 dark:bg-rose-950/60 rounded-xl">
+                      <Trash2 className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-slate-850 dark:text-white">Delete User Account</h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">Permanent IT Administration Action</p>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Are you sure you want to permanently delete <strong className="text-slate-800 dark:text-white">{userToDelete.name}</strong>? This action cannot be undone.
+                  </p>
+
+                  <div className="flex items-center justify-end gap-3 pt-2">
+                    <button
+                      onClick={() => setUserToDelete(null)}
+                      className="px-4 py-2 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={() => {
+                        deleteUserAccount(userToDelete.id);
+                        setUserToDelete(null);
+                      }}
+                      className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold shadow-md cursor-pointer"
+                    >
+                      Delete Account
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

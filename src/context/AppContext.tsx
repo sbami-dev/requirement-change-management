@@ -130,6 +130,7 @@ interface AppContextProps {
   logout: () => void;
   createUserAccount: (userData: Omit<User, 'id'>) => User;
   updateUserStatus: (userId: string, status: 'Active' | 'Inactive') => void;
+  deleteUserAccount: (userId: string) => void;
   requests: ChangeRequest[];
   comments: Comment[];
   auditLogs: AuditLog[];
@@ -440,6 +441,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     logAction('SYSTEM', 'User Status Changed', undefined, `User ${userId} status updated to ${status}`);
   };
 
+  const deleteUserAccount = (userId: string) => {
+    const userToDelete = users.find(u => u.id === userId);
+    setUsers(prev => prev.filter(u => u.id !== userId));
+    api.deleteUser(userId);
+    logAction('SYSTEM', 'User Account Deleted', undefined, `Deleted user ${userToDelete?.name || userId} (${userToDelete?.employeeId || ''})`);
+  };
+
   const hasPermission = (key: keyof PermissionMatrix[string]): boolean => {
     if (!permissions[activeRole]) return false;
     return Boolean(permissions[activeRole][key]);
@@ -576,6 +584,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       logout,
       createUserAccount,
       updateUserStatus,
+      deleteUserAccount,
       requests,
       comments,
       auditLogs,

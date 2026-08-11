@@ -49,6 +49,10 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify({ status })
     }),
+  deleteUser: (id: string) =>
+    fetchJson<{ success: boolean }>(`/users/${id}`, {
+      method: 'DELETE'
+    }),
 
   // Requests
   getRequests: () => fetchJson<ChangeRequest[]>('/requests'),

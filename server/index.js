@@ -131,6 +131,26 @@ app.patch('/api/users/:id/status', (req, res) => {
   res.json({ success: true, id, status });
 });
 
+app.delete('/api/users/:id', (req, res) => {
+  const { id } = req.params;
+  db.deleteUser(id);
+
+  const { ipAddress, device } = getClientMeta(req);
+  db.saveAuditLog({
+    id: 'log-' + Date.now(),
+    requestId: 'SYSTEM',
+    timestamp: new Date().toISOString(),
+    user: 'IT Admin',
+    role: 'Administrator',
+    action: 'User Account Deleted',
+    newValue: `Deleted user account ID ${id}`,
+    ipAddress,
+    device
+  });
+
+  res.json({ success: true, id });
+});
+
 // 3. Change Requests APIs
 app.get('/api/requests', (req, res) => {
   const requests = db.getRequests();

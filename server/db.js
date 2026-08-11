@@ -142,6 +142,12 @@ export const db = {
     writeJson('users.json', users);
     return user;
   },
+  deleteUser: (id) => {
+    const users = db.getUsers();
+    const filtered = users.filter(u => u.id !== id);
+    writeJson('users.json', filtered);
+    return true;
+  },
   updateUserStatus: (id, status) => {
     const users = db.getUsers();
     const updated = users.map(u => u.id === id ? { ...u, status } : u);

@@ -1,0 +1,12 @@
+name: requirement-change-management
+region: blr
+services:
+  - name: web
+    git:
+      repo_clone_url: https://github.com/sbami-dev/requirement-change-management.git
+      branch: main
+    build_command: npm run build
+    run_command: npm start
+    http_port: 5000
+    instance_count: 1
+    instance_size_slug: basic-xxs
